@@ -17,10 +17,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import duckdb
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +50,36 @@ app = FastAPI(
 )
 app.add_middleware(GZipMiddleware, minimum_size=1500)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+
+# Pamięć podręczna odpowiedzi: baza jest tylko do odczytu, więc to samo zapytanie ma zawsze
+# tę samą odpowiedź (do restartu aplikacji po podmianie bazy).
+_RESP: dict[str, tuple[bytes, dict[str, str]]] = {}
+_RESP_MAX = 3000
+_CACHE_CONTROL = "public, max-age=3600"
+
+
+@app.middleware("http")
+async def _cache_api(request: Request, call_next):
+    if request.method != "GET" or not request.url.path.startswith("/api/"):
+        return await call_next(request)
+    key = "|".join((
+        request.url.path,
+        request.url.query,
+        "gz" if "gzip" in request.headers.get("accept-encoding", "") else "",
+        "o" if "origin" in request.headers else "",
+    ))
+    hit = _RESP.get(key)
+    if hit:
+        return Response(content=hit[0], headers=hit[1])
+    resp = await call_next(request)
+    body = b"".join([chunk async for chunk in resp.body_iterator])
+    headers = {k: v for k, v in resp.headers.items() if k.lower() != "content-length"}
+    if resp.status_code == 200:
+        headers["Cache-Control"] = _CACHE_CONTROL
+        if len(_RESP) < _RESP_MAX:
+            _RESP[key] = (body, headers)
+    return Response(content=body, status_code=resp.status_code, headers=headers)
+
 
 _con: duckdb.DuckDBPyConnection | None = None
 _con_pid = 0

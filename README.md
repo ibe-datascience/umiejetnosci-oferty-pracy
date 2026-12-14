@@ -123,3 +123,4 @@ przeglądania. Serwis jest oznaczony jako wersja testowa (pasek w `Header.svelte
 - **GitHub Pages (sama strona, dane z API na PythonAnywhere):** https://ibe-datascience.github.io/umiejetnosci-oferty-pracy/, gałąź `gh-pages`. Budowanie:
   `BUILD_DIR=build-pages BASE_PATH=/umiejetnosci-oferty-pracy VITE_API_BASE=https://mpalinski.pythonanywhere.com npm run build`, potem `cp build-pages/index.html build-pages/404.html` i pusty plik `.nojekyll`.
 - Linki wewnętrzne w kodzie strony muszą zaczynać się od `{BASE}` (z `$lib/api`), a adresy API od `API`; inaczej wersja w podkatalogu się rozsypie.
+- **Szybkość:** `etl/snapshot.py` zapisuje `web/static/snapshot.json` z gotowymi odpowiedziami API dla domyślnych widoków; strona czyta go przed pytaniem API. Uruchamiać po każdej zmianie bazy lub API, przed `npm run build`. API dodatkowo pamięta odpowiedzi w pamięci procesu i wysyła `Cache-Control: max-age=3600`.
