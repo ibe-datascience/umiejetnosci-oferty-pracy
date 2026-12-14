@@ -115,3 +115,11 @@ przeglądania. Serwis jest oznaczony jako wersja testowa (pasek w `Header.svelte
   `/api/regions/highlights` (pole `picks`: przykłady na mapę na stronie głównej; wybór miejsc w `_HERO_PICKS`
   w `api/main.py` jest redakcyjny, liczby są liczone z bazy).
 - Strona `/mapa` przyjmuje w adresie `r` (obszar) oraz `cat`, `kzis` albo `skill`.
+
+## Wdrożenie
+
+- **PythonAnywhere (strona + API):** https://mpalinski.pythonanywhere.com. Wejście `wsgi.py`, zależności `requirements-wsgi.txt`. Na koncie jest Python 3.10 (DuckDB 1.5.x), więc baza idzie jako kopia w starszym formacie: `ATTACH 'deploy/agg.duckdb' AS dst (STORAGE_VERSION 'v1.2.0'); COPY FROM DATABASE src TO dst`.
+- **Repozytorium wdrożeniowe:** `ibe-datascience/umiejetnosci-oferty-pracy`, gałąź `main` (API, `web/build`, baza agregatów). Aktualizacja: push, potem `git pull` w konsoli PythonAnywhere i Reload w zakładce Web.
+- **GitHub Pages (sama strona, dane z API na PythonAnywhere):** https://ibe-datascience.github.io/umiejetnosci-oferty-pracy/, gałąź `gh-pages`. Budowanie:
+  `BUILD_DIR=build-pages BASE_PATH=/umiejetnosci-oferty-pracy VITE_API_BASE=https://mpalinski.pythonanywhere.com npm run build`, potem `cp build-pages/index.html build-pages/404.html` i pusty plik `.nojekyll`.
+- Linki wewnętrzne w kodzie strony muszą zaczynać się od `{BASE}` (z `$lib/api`), a adresy API od `API`; inaczej wersja w podkatalogu się rozsypie.
