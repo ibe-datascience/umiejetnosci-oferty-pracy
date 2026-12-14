@@ -1,4 +1,5 @@
-# Zależności do uruchomienia za serwerem WSGI (PythonAnywhere). Bez uvicorn.
+# Zależności do uruchomienia za serwerem WSGI (PythonAnywhere, Python 3.10). Bez uvicorn.
 fastapi>=0.115
 a2wsgi>=1.10
-duckdb==2.0.1
+duckdb>=1.2
+pytz
